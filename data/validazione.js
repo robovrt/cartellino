@@ -1,0 +1,103 @@
+// Controlli sui dati prima di salvarli o ripristinarli. Messaggi in italiano, pensati per l'utente.
+import { DEFAULT_RULES } from '../engine.js';
+import { TIPOLOGIE, STATI, unitaDi, FERIE_PRECEDENTE, leggiScadenza } from '../core/assenze.js';
+import { storicoDa } from '../core/regole.js';
+
+export class ErroreDati extends Error {}
+
+const DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const intero = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+
+export function controllaData(d) {
+  if (typeof d !== 'string' || !DATA.test(d)) throw new ErroreDati(`Data non valida: ${d}`);
+  const [y, m, g] = d.split('-').map(Number);
+  const giorniMese = [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (g > giorniMese[m - 1]) throw new ErroreDati(`Data inesistente: ${d}`);
+  return d;
+}
+
+export function controllaOrario(m) {
+  if (!intero(m, 0, 1439)) throw new ErroreDati(`Orario non valido: ${m}`);
+  return m;
+}
+
+/** Giorno salvato: { date, timbrature:[minuti in ordine], pausaForzata, consolidato, nota }. */
+export function normalizzaGiorno(g) {
+  if (!g || typeof g !== 'object') throw new ErroreDati('Giorno mancante');
+  const timbrature = (g.timbrature ?? []).map(controllaOrario).sort((a, b) => a - b);
+  if (timbrature.length > 8) throw new ErroreDati(`${g.date}: troppe timbrature (${timbrature.length})`);
+  return {
+    date: controllaData(g.date),
+    timbrature,
+    pausaForzata: g.pausaForzata === true,
+    consolidato: g.consolidato === true,
+    nota: typeof g.nota === 'string' ? g.nota : '',
+  };
+}
+
+/** Assenza: { id, date, tipo, ore (minuti) | giorni, intera, nota, stato }. */
+export function normalizzaAssenza(a) {
+  if (!a || typeof a !== 'object') throw new ErroreDati('Assenza mancante');
+  const unita = unitaDi(a.tipo);
+  if (!unita) throw new ErroreDati(`Tipologia sconosciuta: ${a.tipo}`);
+  const date = controllaData(a.date);
+  let ore = null, giorni = null;
+  if (unita === 'ore') {
+    if (!intero(a.ore, 1, 24 * 60)) throw new ErroreDati(`${date} ${a.tipo}: indicare le ore (h:mm)`);
+    ore = a.ore;
+  } else {
+    if (!(a.giorni === 1 || a.giorni === 0.5)) throw new ErroreDati(`${date} ${a.tipo}: indicare 1 oppure 0,5 giorni`);
+    giorni = a.giorni;
+  }
+  const stato = a.stato ?? 'da inserire';
+  if (!STATI.includes(stato)) throw new ErroreDati(`Stato non valido: ${stato}`);
+  if (typeof a.id !== 'string' || !a.id) throw new ErroreDati('Assenza senza identificativo');
+  return { id: a.id, date, tipo: a.tipo, ore, giorni, intera: a.intera === true, nota: typeof a.nota === 'string' ? a.nota : '', stato };
+}
+
+/** Regole: solo i parametri conosciuti, minuti interi (o sì/no per il permesso breve). */
+export function normalizzaRegole(r = {}) {
+  const out = { ...DEFAULT_RULES };
+  for (const [k, v] of Object.entries(r)) {
+    if (!(k in DEFAULT_RULES)) continue;
+    if (typeof DEFAULT_RULES[k] === 'boolean') {
+      if (typeof v !== 'boolean') throw new ErroreDati(`Parametro ${k}: atteso sì/no`);
+    } else if (!intero(v, 0, 1439)) throw new ErroreDati(`Parametro ${k}: valore non valido (${v})`);
+    out[k] = v;
+  }
+  return out;
+}
+
+/** Spettanti: { anno: { tipo: valore } } (minuti per le voci [h], giorni per le voci [gg]). */
+export function normalizzaSpettanti(s = {}) {
+  const out = {};
+  for (const [anno, voci] of Object.entries(s)) {
+    if (!/^\d{4}$/.test(anno)) throw new ErroreDati(`Anno non valido: ${anno}`);
+    out[anno] = {};
+    for (const [tipo, v] of Object.entries(voci || {})) {
+      if (tipo !== FERIE_PRECEDENTE && !TIPOLOGIE.some((t) => t.tipo === tipo)) throw new ErroreDati(`Tipologia sconosciuta: ${tipo}`);
+      if (typeof v !== 'number' || !(v >= 0) || !Number.isFinite(v)) throw new ErroreDati(`Spettante non valido per ${tipo}`);
+      out[anno][tipo] = v;
+    }
+  }
+  return out;
+}
+
+/** Storico delle regole: { periodi: [{ dal, valori }] } in ordine di data. Accetta anche il vecchio oggetto unico. */
+export function normalizzaStorico(x) {
+  const st = storicoDa(x && typeof x === 'object' && Object.keys(x).length ? x : undefined);
+  if (!Array.isArray(st.periodi) || st.periodi.length === 0) throw new ErroreDati('Le regole devono avere almeno un periodo');
+  const periodi = st.periodi.map((p) => ({ dal: controllaData(p?.dal), valori: normalizzaRegole(p?.valori) }))
+    .sort((a, b) => (a.dal < b.dal ? -1 : a.dal > b.dal ? 1 : 0));
+  for (let i = 1; i < periodi.length; i++) {
+    if (periodi[i].dal === periodi[i - 1].dal) throw new ErroreDati(`Due periodi di regole iniziano il ${periodi[i].dal}`);
+  }
+  return { periodi };
+}
+
+/** Scadenza delle ferie dell'anno precedente: 'MM-DD'. */
+export function normalizzaScadenza(v) {
+  const ok = typeof v === 'string' && /^\d{2}-\d{2}$/.test(v) && leggiScadenza(`${v.slice(3)}/${v.slice(0, 2)}`) === v;
+  if (!ok) throw new ErroreDati(`Scadenza delle ferie non valida: ${v}`);
+  return v;
+}
