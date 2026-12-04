@@ -15,6 +15,9 @@ import { eseguiAzione } from './timbrature.js';
 import { istante, dataOraLocale } from './orologio.js';
 import { scaricaFile, puoCondividere, condividiFile } from './file.js';
 import { disponibileSenzaRete } from './aggiornamento.js';
+import { statoAppunti } from '../core/appunti.js';
+import { PannelloAppunti } from './appunti.js';
+import { Icona } from './icone.js';
 
 const JSON_TIPO = 'application/json';
 const XLSX_TIPO = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -105,6 +108,9 @@ function SezioneDati({ archivio, orologio, avvisa, ultimo, protetto, ricarica })
             ? html`<p class="sec">Creato il ${anteprima.info.creato ? dataOraLocale(anteprima.info.creato) : '–'} (versione ${anteprima.info.versioneApp ?? '–'})</p>`
             : html`<p class="sec">File Excel: ${anteprima.info.mesi.join(', ')}</p>`}
           <p class="sec">${anteprima.info.giorni} giorni, ${anteprima.info.assenze} assenze${anteprima.info.dal ? `, dal ${dataCorta(anteprima.info.dal)} al ${dataCorta(anteprima.info.al)}` : ''}</p>
+          <p class="sec">${typeof anteprima.info.appunti === 'number'
+            ? `${anteprima.info.appunti} appunti (sostituiscono quelli attuali)`
+            : 'Senza appunti: restano quelli che hai già'}</p>
           ${anteprima.tipo === 'excel' && html`<${RapportoExcel} r=${anteprima.info} />`}
           <p class="avviso-forte">${anteprima.tipo === 'excel' ? "L'import" : 'Il ripristino'} SOSTITUISCE tutti i dati attuali. Se non l'hai fatto, scarica prima un backup.</p>
           <div class="azioni">
@@ -255,12 +261,14 @@ function SezioneRegole({ archivio, avvisa, regole, oggi, ricarica }) {
 
 export function Impostazioni({ archivio, orologio, avvisa }) {
   const [dati, setDati] = useState(null);
+  const [appunti, setAppunti] = useState(false); // pannello Appunti aperto
   const carica = useCallback(async () => {
-    const [regole, spettanti, registro, ultimo, protetto, scadenza] = await Promise.all([
+    await archivio.precaricaAppunti({ data: orologio.oggi, ora: orologio.adesso });
+    const [regole, spettanti, registro, ultimo, protetto, scadenza, note] = await Promise.all([
       archivio.regole(), archivio.spettanti(), archivio.assenze(), archivio.ultimoBackup(),
-      navigator.storage?.persisted?.().catch(() => null) ?? null, archivio.scadenzaFerie(),
+      navigator.storage?.persisted?.().catch(() => null) ?? null, archivio.scadenzaFerie(), archivio.appunti(),
     ]);
-    setDati({ regole, spettanti, registro, ultimo, protetto, scadenza });
+    setDati({ regole, spettanti, registro, ultimo, protetto, scadenza, appuntiAperti: statoAppunti(note).conteggi.aperto });
   }, [archivio]);
   useEffect(() => { carica(); }, [carica]);
   if (!dati) return html`<main class="schermata"></main>`;
@@ -268,6 +276,16 @@ export function Impostazioni({ archivio, orologio, avvisa }) {
   return html`
     <main class="schermata">
       <header class="testata"><h1>Impostazioni</h1></header>
+      <section class="card sezione">
+        <div class="elenco-param">
+          <button class="riga" onClick=${() => setAppunti(true)}>
+            <span><span>${Icona.nota()} Appunti</span><br /><span class="sec">Non funziona · idee · da chiedere all'ufficio</span></span>
+            <span class="valore">${dati.appuntiAperti} ${dati.appuntiAperti === 1 ? 'aperto' : 'aperti'}<span class="freccia">›</span></span>
+          </button>
+        </div>
+      </section>
+      ${appunti && html`<${PannelloAppunti} archivio=${archivio} orologio=${orologio} avvisa=${avvisa}
+        onChiudi=${() => setAppunti(false)} onCambiato=${carica} />`}
       <${SezioneDati} ...${comuni} ultimo=${dati.ultimo} protetto=${dati.protetto} />
       <${SezioneSpettanti} ...${comuni} registro=${dati.registro} spettanti=${dati.spettanti} scadenza=${dati.scadenza} />
       <${SezioneRegole} ...${comuni} regole=${dati.regole} oggi=${orologio.oggi} />

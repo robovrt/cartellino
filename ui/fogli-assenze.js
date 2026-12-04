@@ -15,7 +15,7 @@ export function Velo({ titolo, onChiudi, children }) {
     </div>`;
 }
 
-function Segmenti({ valori, valore, onScegli, etichetta = (v) => v }) {
+export function Segmenti({ valori, valore, onScegli, etichetta = (v) => v }) {
   return html`<div class="segmenti" role="radiogroup">
     ${valori.map((v) => html`<button key=${String(v)} role="radio" aria-checked=${v === valore ? 'true' : 'false'} onClick=${() => onScegli(v)}>${etichetta(v)}</button>`)}
   </div>`;

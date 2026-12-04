@@ -4,13 +4,18 @@ import { VERSIONE } from '../versione.js';
 import { SCADENZA_FERIE_PREDEFINITA } from '../core/assenze.js';
 import {
   ErroreDati, controllaData, controllaOrario, normalizzaGiorno, normalizzaAssenza, normalizzaStorico, normalizzaSpettanti, normalizzaScadenza,
+  normalizzaAppunto,
 } from './validazione.js';
+import { appuntiIniziali, ordinaAppunti, prossimoNumero } from '../core/appunti.js';
 
 export { ErroreDati };
 
-/** Formato 2: regole a periodi e scadenza ferie. I backup di formato 1 si ripristinano ancora. */
-export const FORMATO_BACKUP = 2;
-const FORMATI_LETTI = [1, 2];
+/**
+ * Formato 3: con gli appunti (SPEC §11). Formato 2: regole a periodi e scadenza ferie.
+ * I backup di formato 1 e 2 si ripristinano ancora (senza appunti: restano quelli già presenti).
+ */
+export const FORMATO_BACKUP = 3;
+const FORMATI_LETTI = [1, 2, 3];
 // Firma del backup: 'cartellino'; i backup fatti prima del 4/12/2026 hanno 'cartellino-rl' e si ripristinano ancora.
 // La vecchia firma resta solo qui, per leggere quei backup.
 export const APP_BACKUP = 'cartellino';
@@ -105,6 +110,44 @@ export function creaArchivio(db) {
       await db.put('impostazioni', { chiave: 'scadenzaFerie', valore: normalizzaScadenza(v) });
     },
 
+    // ---------- Appunti (SPEC §11) ----------
+    /** Tutti gli appunti, in ordine di scrittura (dal più vecchio). */
+    async appunti() { return ordinaAppunti(await db.getAll('appunti')); },
+
+    /**
+     * Alla prima apertura carica i punti aperti della SPEC §7 come "Da chiedere all'ufficio".
+     * Una volta sola: se poi vengono eliminati non tornano. quando: { data, ora }. Restituisce quanti ne ha aggiunti.
+     */
+    async precaricaAppunti(quando) {
+      if (await leggiImpostazione('appuntiPrecaricati', false)) return 0;
+      const primo = prossimoNumero(await db.getAll('appunti'));
+      const nuovi = appuntiIniziali({ data: quando.data, ora: quando.ora ?? null, versione: VERSIONE })
+        .map((a, i) => normalizzaAppunto({ ...a, id: nuovoId(), n: primo + i }));
+      for (const a of nuovi) await db.put('appunti', a);
+      await db.put('impostazioni', { chiave: 'appuntiPrecaricati', valore: true });
+      return nuovi.length;
+    },
+
+    /**
+     * Nuovo appunto (senza id): data, ora e versione dell'app si salvano in automatico (quando: { data, ora }).
+     * Appunto esistente (con id): cambiano solo tipo, testo e stato; data, ora e versione restano quelle della creazione.
+     */
+    async salvaAppunto(a, quando) {
+      let n;
+      if (a.id) {
+        const prima = await db.get('appunti', a.id);
+        if (!prima) throw new ErroreDati('Appunto inesistente');
+        n = normalizzaAppunto({ ...prima, tipo: a.tipo ?? prima.tipo, testo: a.testo ?? prima.testo, stato: a.stato ?? prima.stato });
+      } else {
+        n = normalizzaAppunto({ tipo: a.tipo, testo: a.testo, stato: a.stato ?? 'aperto', id: nuovoId(), n: prossimoNumero(await db.getAll('appunti')),
+          data: quando?.data, ora: quando?.ora ?? null, versione: VERSIONE });
+      }
+      await db.put('appunti', n);
+      return n;
+    },
+
+    async eliminaAppunto(id) { await db.delete('appunti', id); },
+
     // ---------- Backup ----------
     async ultimoBackup() { return leggiImpostazione('ultimoBackup', null); },
     async segnaBackup(istante) {
@@ -121,16 +164,25 @@ export function creaArchivio(db) {
         creato: adesso,
         giorni: (await db.getAll('giorni')).sort((a, b) => (a.date < b.date ? -1 : 1)),
         assenze: await archivio.assenze(),
-        impostazioni: { regole: await archivio.regole(), spettanti: await archivio.spettanti(), scadenzaFerie: await archivio.scadenzaFerie() },
+        impostazioni: {
+          regole: await archivio.regole(), spettanti: await archivio.spettanti(), scadenzaFerie: await archivio.scadenzaFerie(),
+          appuntiPrecaricati: await leggiImpostazione('appuntiPrecaricati', false),
+        },
+        appunti: await archivio.appunti(),
       };
     },
 
     /**
      * Ripristina un backup (oggetto o testo JSON). SOSTITUISCE tutti i dati attuali.
      * Prima controlla tutto: se qualcosa non va, non cambia niente e segnala l'errore.
+     * Un backup senza appunti (formato 1 o 2, import da Excel) lascia gli appunti già presenti.
      */
     async ripristina(backup) {
       const dati = verificaBackup(backup);
+      if (dati.appunti === null) {
+        dati.appunti = await db.getAll('appunti');
+        dati.impostazioni.push({ chiave: 'appuntiPrecaricati', valore: await leggiImpostazione('appuntiPrecaricati', false) });
+      }
       await db.replaceAll(dati);
       return { giorni: dati.giorni.length, assenze: dati.assenze.length };
     },
@@ -147,6 +199,7 @@ export function anteprimaBackup(backup) {
     giorni: dati.giorni.length, assenze: dati.assenze.length,
     dal: date[0] ?? null, al: date.at(-1) ?? null,
     creato: b?.creato ?? null, versioneApp: b?.versioneApp ?? null,
+    appunti: dati.appunti === null ? null : dati.appunti.length,
   };
 }
 
@@ -178,5 +231,17 @@ export function verificaBackup(backup) {
     { chiave: 'spettanti', valore: normalizzaSpettanti(imp.spettanti) },
     { chiave: 'scadenzaFerie', valore: normalizzaScadenza(imp.scadenzaFerie ?? SCADENZA_FERIE_PREDEFINITA) },
   ];
-  return { giorni, assenze, impostazioni };
+  // Appunti: solo dal formato 3. null = il backup non li contiene (restano quelli già presenti).
+  let appunti = null;
+  if (b.formato >= 3) {
+    if (!Array.isArray(b.appunti)) throw new ErroreDati('Backup incompleto (appunti mancanti)');
+    appunti = b.appunti.map(normalizzaAppunto);
+    const idAppunti = new Set();
+    for (const a of appunti) {
+      if (idAppunti.has(a.id)) throw new ErroreDati(`Appunto ripetuto nel backup: ${a.id}`);
+      idAppunti.add(a.id);
+    }
+    impostazioni.push({ chiave: 'appuntiPrecaricati', valore: imp.appuntiPrecaricati === true });
+  }
+  return { giorni, assenze, impostazioni, appunti };
 }

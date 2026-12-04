@@ -2,6 +2,7 @@
 import { DEFAULT_RULES } from '../engine.js';
 import { TIPOLOGIE, STATI, unitaDi, FERIE_PRECEDENTE, leggiScadenza } from '../core/assenze.js';
 import { storicoDa } from '../core/regole.js';
+import { TIPI_APPUNTO, STATI_APPUNTO } from '../core/appunti.js';
 
 export class ErroreDati extends Error {}
 
@@ -53,6 +54,24 @@ export function normalizzaAssenza(a) {
   if (!STATI.includes(stato)) throw new ErroreDati(`Stato non valido: ${stato}`);
   if (typeof a.id !== 'string' || !a.id) throw new ErroreDati('Assenza senza identificativo');
   return { id: a.id, date, tipo: a.tipo, ore, giorni, intera: a.intera === true, nota: typeof a.nota === 'string' ? a.nota : '', stato };
+}
+
+/** Appunto (SPEC §11): { id, n (numero progressivo), tipo, testo, data, ora (minuti o null), versione, stato }. */
+export function normalizzaAppunto(a) {
+  if (!a || typeof a !== 'object') throw new ErroreDati('Appunto mancante');
+  if (!TIPI_APPUNTO.some((t) => t.tipo === a.tipo)) throw new ErroreDati(`Tipo di appunto sconosciuto: ${a.tipo}`);
+  const testo = typeof a.testo === 'string' ? a.testo.trim() : '';
+  if (!testo) throw new ErroreDati("Scrivi il testo dell'appunto");
+  if (testo.length > 5000) throw new ErroreDati('Appunto troppo lungo (massimo 5000 caratteri)');
+  const stato = a.stato ?? 'aperto';
+  if (!STATI_APPUNTO.includes(stato)) throw new ErroreDati(`Stato dell'appunto non valido: ${stato}`);
+  if (typeof a.id !== 'string' || !a.id) throw new ErroreDati('Appunto senza identificativo');
+  if (typeof a.versione !== 'string' || !a.versione) throw new ErroreDati("Appunto senza versione dell'app");
+  const ora = a.ora ?? null;
+  if (ora !== null) controllaOrario(ora);
+  const n = a.n ?? 0;
+  if (!intero(n, 0, 1e9)) throw new ErroreDati(`Numero dell'appunto non valido: ${n}`);
+  return { id: a.id, n, tipo: a.tipo, testo, data: controllaData(a.data), ora, versione: a.versione, stato };
 }
 
 /** Regole: solo i parametri conosciuti, minuti interi (o sì/no per il permesso breve). */

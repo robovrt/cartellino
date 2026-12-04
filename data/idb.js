@@ -1,8 +1,9 @@
 // Adattatore IndexedDB: i dati restano nel browser del telefono. Stesso contratto di memoria.js.
 // Nome dell'archivio nel browser, neutro dalla versione 0.2.1 (il nome precedente era usato solo nelle prove sul Mac).
 export const NOME_DB = 'cartellino';
-const VERSIONE_DB = 1;
-const CHIAVI = { giorni: 'date', assenze: 'id', impostazioni: 'chiave' };
+// Versione 2 (app 0.3.0): aggiunto l'archivio degli appunti. All'aggiornamento i dati esistenti restano.
+const VERSIONE_DB = 2;
+const CHIAVI = { giorni: 'date', assenze: 'id', impostazioni: 'chiave', appunti: 'id' };
 
 const promessa = (req) => new Promise((ok, ko) => { req.onsuccess = () => ok(req.result); req.onerror = () => ko(req.error); });
 const fine = (tx) => new Promise((ok, ko) => { tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); });
@@ -16,6 +17,8 @@ export async function apriIdb(idb = globalThis.indexedDB, nome = NOME_DB) {
     }
   };
   const db = await promessa(req);
+  // Se un'altra scheda aperta con una versione nuova dell'app aggiorna l'archivio, questa lo lascia libero.
+  db.onversionchange = () => db.close();
   const tx = (stores, mode = 'readonly') => db.transaction(stores, mode);
   return {
     async get(store, key) { return promessa(tx(store).objectStore(store).get(key)); },

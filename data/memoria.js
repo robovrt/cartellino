@@ -1,8 +1,8 @@
 // Adattatore in memoria: stesso contratto di idb.js. Usato nei test (e come riserva).
-const CHIAVI = { giorni: 'date', assenze: 'id', impostazioni: 'chiave' };
+const CHIAVI = { giorni: 'date', assenze: 'id', impostazioni: 'chiave', appunti: 'id' };
 
 export function creaMemoria() {
-  const db = { giorni: new Map(), assenze: new Map(), impostazioni: new Map() };
+  const db = Object.fromEntries(Object.keys(CHIAVI).map((s) => [s, new Map()]));
   const copia = (v) => structuredClone(v);
   return {
     async get(store, key) { return db[store].has(key) ? copia(db[store].get(key)) : undefined; },

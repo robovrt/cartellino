@@ -7,4 +7,4 @@ assenze e residui, export in Excel. Funziona anche senza rete.
   Backup ed export si fanno dalla schermata Impostazioni.
 - **Installazione:** apri l'indirizzo della pagina con Chrome sul telefono → menu ⋮ → "Installa app".
 
-Versione 0.2.1. Librerie esterne con le loro licenze in `vendor/` (Preact + htm: MIT; SheetJS: Apache-2.0).
+Versione 0.3.0. Librerie esterne con le loro licenze in `vendor/` (Preact + htm: MIT; SheetJS: Apache-2.0).

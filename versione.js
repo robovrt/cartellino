@@ -1,2 +1,2 @@
 // Numero di versione dell'app: deve coincidere con package.json (verificato dai test).
-export const VERSIONE = '0.2.1';
+export const VERSIONE = '0.3.0';

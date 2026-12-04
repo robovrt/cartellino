@@ -4,7 +4,7 @@
 //   si scarica da sola e diventa attiva quando si tocca "Aggiorna".
 // - In locale (npm run dev): prima la rete, la copia solo se il server è spento (per provare l'offline).
 // VERSIONE deve coincidere con src/versione.js e FILE con i file di src/ (verificato dai test).
-const VERSIONE = '0.2.1';
+const VERSIONE = '0.3.0';
 const CACHE = `cartellino-${VERSIONE}`;
 const FILE = [
   './',
@@ -16,6 +16,7 @@ const FILE = [
   'icone/icona-512.png',
   'icone/icona-apple-180.png',
   'icone/icona-maskable-512.png',
+  'core/appunti.js',
   'core/assenze.js',
   'core/esporta.js',
   'core/excel-date.js',
@@ -32,6 +33,7 @@ const FILE = [
   'data/validazione.js',
   'ui/aggiornamento.js',
   'ui/app.js',
+  'ui/appunti.js',
   'ui/assenze.js',
   'ui/componenti.js',
   'ui/file.js',
