@@ -221,7 +221,7 @@ export function leggiCartellaExcel(XLSX, dati) {
   const date = [...giorni.map((g) => g.date), ...assenze.map((a) => a.date)].sort();
   return {
     backup: {
-      app: 'cartellino-rl', formato: 2, versioneApp: VERSIONE, creato: null,
+      app: 'cartellino', formato: 2, versioneApp: VERSIONE, creato: null,
       giorni, assenze, impostazioni: { regole: storico, spettanti: Object.keys(voci).length ? { [anno]: voci } : {}, scadenzaFerie },
     },
     rapporto: {

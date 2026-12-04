@@ -12,7 +12,7 @@ export { ErroreDati };
 export const FORMATO_BACKUP = 2;
 const FORMATI_LETTI = [1, 2];
 // Firma del backup: 'cartellino'; i backup fatti prima del 4/12/2026 hanno 'cartellino-rl' e si ripristinano ancora.
-// (Il nome interno dell'archivio IndexedDB non cambia, per non perdere i dati già salvati.)
+// La vecchia firma resta solo qui, per leggere quei backup.
 export const APP_BACKUP = 'cartellino';
 const APP_BACKUP_LETTE = [APP_BACKUP, 'cartellino-rl'];
 

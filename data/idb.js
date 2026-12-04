@@ -1,5 +1,6 @@
 // Adattatore IndexedDB: i dati restano nel browser del telefono. Stesso contratto di memoria.js.
-const NOME_DB = 'cartellino-rl';
+// Nome dell'archivio nel browser, neutro dalla versione 0.2.1 (il nome precedente era usato solo nelle prove sul Mac).
+export const NOME_DB = 'cartellino';
 const VERSIONE_DB = 1;
 const CHIAVI = { giorni: 'date', assenze: 'id', impostazioni: 'chiave' };
 

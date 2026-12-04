@@ -57,7 +57,7 @@ export function controllaCoerenza(r) {
 
 const due = (n) => String(n).padStart(2, '0');
 
-/** Nome del file di backup con data e ora locali: cartellino-rl-backup-2026-12-04-2030.json */
+/** Nome del file di backup con data e ora locali: cartellino-backup-2026-12-04-2030.json */
 export const nomeFileBackup = ({ oggi, adesso }) =>
   `cartellino-backup-${oggi}-${due(Math.floor(adesso / 60))}${due(adesso % 60)}.json`;
 
