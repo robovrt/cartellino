@@ -23,9 +23,9 @@ export function BarraGiornata({ barra, ok }) {
       </div>
       <div class="tacche tnum">${ore.map((h) => html`<span key=${h} style=${{ left: pos(h * 60, inizio, fine) }}>${h}</span>`)}</div>
       <div class="legenda">
-        <span><i style="background:#3a4760"></i>obbligatoria</span>
+        <span><i style="background:var(--fascia-1)"></i>obbligatoria</span>
         <span><i style=${{ background: ok ? 'var(--pos)' : 'var(--blu-chiaro)' }}></i>lavorato</span>
-        ${barra.adesso !== null && html`<span><i style="background:#fff;border-radius:50%"></i>adesso</span>`}
+        ${barra.adesso !== null && html`<span><i style="background:var(--adesso);border-radius:50%"></i>adesso</span>`}
       </div>
     </div>`;
 }

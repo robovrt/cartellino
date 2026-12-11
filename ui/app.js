@@ -47,6 +47,8 @@ function App({ archivio, schedaIniziale = 'oggi', suNuovaVersione }) {
 
 /** Monta l'app su un elemento con un archivio già aperto (riusato dalle pagine di prova e, in futuro, dall'APK). */
 export function montaApp(radice, archivio, { scheda, suNuovaVersione } = {}) {
+  // Il tema è già a video (tema-avvio.js); qui si allinea a quello salvato nell'archivio.
+  archivio.tema().then((t) => globalThis.temaApp?.applica(t)).catch(() => {});
   render(html`<${App} archivio=${archivio} schedaIniziale=${scheda} suNuovaVersione=${suNuovaVersione} />`, radice);
 }
 

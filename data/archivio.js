@@ -4,7 +4,7 @@ import { VERSIONE } from '../versione.js';
 import { SCADENZA_FERIE_PREDEFINITA } from '../core/assenze.js';
 import {
   ErroreDati, controllaData, controllaOrario, normalizzaGiorno, normalizzaAssenza, normalizzaStorico, normalizzaSpettanti, normalizzaScadenza,
-  normalizzaAppunto,
+  normalizzaAppunto, normalizzaTema, TEMI,
 } from './validazione.js';
 import { appuntiIniziali, ordinaAppunti, prossimoNumero } from '../core/appunti.js';
 
@@ -110,6 +110,12 @@ export function creaArchivio(db) {
       await db.put('impostazioni', { chiave: 'scadenzaFerie', valore: normalizzaScadenza(v) });
     },
 
+    // ---------- Tema (SPEC §12) ----------
+    async tema() { return normalizzaTema(await leggiImpostazione('tema', TEMI[0])); },
+    async salvaTema(t) {
+      await db.put('impostazioni', { chiave: 'tema', valore: normalizzaTema(t) });
+    },
+
     // ---------- Appunti (SPEC §11) ----------
     /** Tutti gli appunti, in ordine di scrittura (dal più vecchio). */
     async appunti() { return ordinaAppunti(await db.getAll('appunti')); },
@@ -167,6 +173,7 @@ export function creaArchivio(db) {
         impostazioni: {
           regole: await archivio.regole(), spettanti: await archivio.spettanti(), scadenzaFerie: await archivio.scadenzaFerie(),
           appuntiPrecaricati: await leggiImpostazione('appuntiPrecaricati', false),
+          tema: await archivio.tema(),
         },
         appunti: await archivio.appunti(),
       };
@@ -183,6 +190,8 @@ export function creaArchivio(db) {
         dati.appunti = await db.getAll('appunti');
         dati.impostazioni.push({ chiave: 'appuntiPrecaricati', valore: await leggiImpostazione('appuntiPrecaricati', false) });
       }
+      // Backup senza tema (versioni vecchie, import da Excel): resta quello attuale.
+      if (!dati.impostazioni.some((i) => i.chiave === 'tema')) dati.impostazioni.push({ chiave: 'tema', valore: await archivio.tema() });
       await db.replaceAll(dati);
       return { giorni: dati.giorni.length, assenze: dati.assenze.length };
     },
@@ -231,6 +240,7 @@ export function verificaBackup(backup) {
     { chiave: 'spettanti', valore: normalizzaSpettanti(imp.spettanti) },
     { chiave: 'scadenzaFerie', valore: normalizzaScadenza(imp.scadenzaFerie ?? SCADENZA_FERIE_PREDEFINITA) },
   ];
+  if (imp.tema !== undefined) impostazioni.push({ chiave: 'tema', valore: normalizzaTema(imp.tema) });
   // Appunti: solo dal formato 3. null = il backup non li contiene (restano quelli già presenti).
   let appunti = null;
   if (b.formato >= 3) {

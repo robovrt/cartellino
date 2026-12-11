@@ -17,6 +17,13 @@ export function controllaData(d) {
   return d;
 }
 
+/** Scelte del tema (SPEC §12). La prima è quella predefinita. */
+export const TEMI = ['auto', 'nero', 'chiaro'];
+export function normalizzaTema(t) {
+  if (!TEMI.includes(t)) throw new ErroreDati(`Tema sconosciuto: ${t}`);
+  return t;
+}
+
 export function controllaOrario(m) {
   if (!intero(m, 0, 1439)) throw new ErroreDati(`Orario non valido: ${m}`);
   return m;

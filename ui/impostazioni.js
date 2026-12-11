@@ -10,7 +10,8 @@ import { creaCartellaExcel, nomeFileExcel } from '../core/esporta.js';
 import { nomeBreve } from '../core/assenze.js';
 import { VERSIONE } from '../versione.js';
 import { FoglioOrario, Interruttore } from './componenti.js';
-import { FoglioSpettante, FoglioScadenza } from './fogli-assenze.js';
+import { FoglioSpettante, FoglioScadenza, Segmenti } from './fogli-assenze.js';
+import { TEMI } from '../data/validazione.js';
 import { eseguiAzione } from './timbrature.js';
 import { istante, dataOraLocale } from './orologio.js';
 import { scaricaFile, puoCondividere, condividiFile } from './file.js';
@@ -259,16 +260,30 @@ function SezioneRegole({ archivio, avvisa, regole, oggi, ricarica }) {
     </section>`;
 }
 
+const NOMI_TEMA = { auto: 'Automatico', nero: 'Nero', chiaro: 'Chiaro' };
+
+function SezioneTema({ archivio, avvisa, tema, ricarica }) {
+  const scegli = (t) => eseguiAzione(() => archivio.salvaTema(t), null, ricarica, avvisa);
+  return html`
+    <section class="card sezione">
+      <h2 class="lbl">Tema</h2>
+      <${Segmenti} valori=${TEMI} valore=${tema} onScegli=${scegli} etichetta=${(t) => NOMI_TEMA[t]} />
+      <p class="sec">${tema === 'auto' ? 'Segue il telefono: chiaro di giorno o scuro, come lo hai impostato.'
+        : tema === 'nero' ? 'Sempre nero.' : 'Sempre chiaro, color carta.'}</p>
+    </section>`;
+}
+
 export function Impostazioni({ archivio, orologio, avvisa }) {
   const [dati, setDati] = useState(null);
   const [appunti, setAppunti] = useState(false); // pannello Appunti aperto
   const carica = useCallback(async () => {
     await archivio.precaricaAppunti({ data: orologio.oggi, ora: orologio.adesso });
-    const [regole, spettanti, registro, ultimo, protetto, scadenza, note] = await Promise.all([
+    const [regole, spettanti, registro, ultimo, protetto, scadenza, note, tema] = await Promise.all([
       archivio.regole(), archivio.spettanti(), archivio.assenze(), archivio.ultimoBackup(),
-      navigator.storage?.persisted?.().catch(() => null) ?? null, archivio.scadenzaFerie(), archivio.appunti(),
+      navigator.storage?.persisted?.().catch(() => null) ?? null, archivio.scadenzaFerie(), archivio.appunti(), archivio.tema(),
     ]);
-    setDati({ regole, spettanti, registro, ultimo, protetto, scadenza, appuntiAperti: statoAppunti(note).conteggi.aperto });
+    globalThis.temaApp?.applica(tema); // dopo una scelta o un ripristino
+    setDati({ regole, spettanti, registro, ultimo, protetto, scadenza, tema, appuntiAperti: statoAppunti(note).conteggi.aperto });
   }, [archivio]);
   useEffect(() => { carica(); }, [carica]);
   if (!dati) return html`<main class="schermata"></main>`;
@@ -286,6 +301,7 @@ export function Impostazioni({ archivio, orologio, avvisa }) {
       </section>
       ${appunti && html`<${PannelloAppunti} archivio=${archivio} orologio=${orologio} avvisa=${avvisa}
         onChiudi=${() => setAppunti(false)} onCambiato=${carica} />`}
+      <${SezioneTema} ...${comuni} tema=${dati.tema} />
       <${SezioneDati} ...${comuni} ultimo=${dati.ultimo} protetto=${dati.protetto} />
       <${SezioneSpettanti} ...${comuni} registro=${dati.registro} spettanti=${dati.spettanti} scadenza=${dati.scadenza} />
       <${SezioneRegole} ...${comuni} regole=${dati.regole} oggi=${orologio.oggi} />

@@ -4,13 +4,14 @@
 //   si scarica da sola e diventa attiva quando si tocca "Aggiorna".
 // - In locale (npm run dev): prima la rete, la copia solo se il server è spento (per provare l'offline).
 // VERSIONE deve coincidere con src/versione.js e FILE con i file di src/ (verificato dai test).
-const VERSIONE = '0.3.0';
+const VERSIONE = '0.4.0';
 const CACHE = `cartellino-${VERSIONE}`;
 const FILE = [
   './',
   'index.html',
   'manifest.webmanifest',
   'versione.js',
+  'tema-avvio.js',
   'engine.js',
   'icone/icona-192.png',
   'icone/icona-512.png',
