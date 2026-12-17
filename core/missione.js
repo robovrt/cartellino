@@ -14,7 +14,7 @@ export const SOGLIA_PASTI = 720;
 export const AVVISO_NIENTE_TICKET = 'Niente ticket oggi. Se mangi in zona di missione conserva lo scontrino parlante: rimborso fino a 22,26 €.';
 export const AVVISO_TICKET_NORMALE = 'Ticket come in un giorno normale.';
 export const NOTA_SPESE_CONSEGNATA = 'Nota spese consegnata';
-export const NOTA_PASTI_PERNOTTAMENTO = 'Pasti fino a 44,26 € + pernottamento';
+export const NOTA_PASTI_PERNOTTAMENTO = 'Niente ticket oggi. Conserva gli scontrini parlanti: pasti fino a 44,26 € + pernottamento.';
 /** Art. 15: scheda/nota spese entro 15 giorni dalla fine della missione. */
 export const GIORNI_SCHEDA_SPESE = 15;
 
