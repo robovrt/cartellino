@@ -44,7 +44,7 @@ export function statoMese(mese, giorniArchivio, registro, regole, orologio) {
   const giorni = tutti.map((g, i) => {
     const s = statoGiorno(g, registro, regole, orologio);
     const futuro = g.date > orologio.oggi;
-    const mostraSaldo = !futuro && !s.daIniziare && (s.lavorativo || s.timbrature.length > 0);
+    const mostraSaldo = !futuro && !s.daIniziare && (s.lavorativo || s.timbrature.length > 0 || s.missione !== null);
     return {
       ...s,
       numero: i + 1,
@@ -64,7 +64,7 @@ export function statoMese(mese, giorniArchivio, registro, regole, orologio) {
   let settimana = [];
   giorni.forEach((g, i) => {
     const weekend = g.giornoSettimana > 5;
-    const lavoratoNelWeekend = weekend && (g.timbrature.length > 0 || g.assenze.length > 0);
+    const lavoratoNelWeekend = weekend && (g.timbrature.length > 0 || g.assenze.length > 0 || g.missione !== null);
     if (!weekend || lavoratoNelWeekend) righe.push({ tipo: 'giorno', g });
     settimana.push({ g, comeRiga: !weekend || lavoratoNelWeekend });
     if (g.giornoSettimana === 7 || i === giorni.length - 1) {
@@ -93,6 +93,6 @@ export function statoMese(mese, giorniArchivio, registro, regole, orologio) {
     // giorni chiusi (fino a ieri) non ancora consolidati: per "Consolida fino a ieri"
     consolidabili: daConsolidare.filter((g) => g.date < orologio.oggi).map((g) => g.date),
     ticket: passati.reduce((t, g) => t + g.ticket, 0),
-    lavorati: passati.filter((g) => g.timbrature.length > 0).length,
+    lavorati: passati.filter((g) => g.timbrature.length > 0 || g.missione !== null).length,
   };
 }

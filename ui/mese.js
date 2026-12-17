@@ -13,6 +13,7 @@ function descrizione(g) {
   if (g.riassunto) return g.riassunto;
   if (g.festivita) return g.festivita;
   if (g.copertura) return g.copertura;
+  if (g.missione) return `Missione ${formatDurata(g.missione.contate)}`;
   if (!g.lavorativo || g.futuro) return '';
   return g.oggi ? 'da iniziare' : 'nessuna timbratura';
 }
@@ -34,6 +35,7 @@ function RigaGiorno({ g, onApri, onConsolida }) {
             ${g.nota && !g.festivita && Icona.nota()}
             ${coperta && html`<${EtichettaStato} stato=${coperta.stato} />`}
             ${orarie.map((a) => html`<span key=${a.id} class="assenza">${a.breve}${a.unita === 'ore' ? ` ${formatDurata(a.ore)}` : ''} <${EtichettaStato} stato=${a.stato} /></span>`)}
+            ${g.missione && g.riassunto && html`<span class="assenza">Missione ${formatDurata(g.missione.contate)}</span>`}
             ${g.suggerimento && html`<span class="avv">registro?</span>`}
           </span>
         </span>

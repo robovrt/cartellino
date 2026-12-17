@@ -22,7 +22,7 @@ export function Segmenti({ valori, valore, onScegli, etichetta = (v) => v }) {
 }
 
 /** Campo durata h:mm con ±15 e ±1 minuti (si può anche scrivere: 0:45, 0.45, 0,45). */
-function CampoDurata({ minuti, onCambia }) {
+export function CampoDurata({ minuti, onCambia }) {
   const [testo, setTesto] = useState(minuti ? formatDurata(minuti) : '');
   const imposta = (m) => { const v = Math.max(0, m); onCambia(v); setTesto(formatDurata(v)); };
   return html`

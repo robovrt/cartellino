@@ -4,7 +4,7 @@
 //   si scarica da sola e diventa attiva quando si tocca "Aggiorna".
 // - In locale (npm run dev): prima la rete, la copia solo se il server è spento (per provare l'offline).
 // VERSIONE deve coincidere con src/versione.js e FILE con i file di src/ (verificato dai test).
-const VERSIONE = '0.4.0';
+const VERSIONE = '0.5.0';
 const CACHE = `cartellino-${VERSIONE}`;
 const FILE = [
   './',
@@ -25,6 +25,7 @@ const FILE = [
   'core/giornata.js',
   'core/importa.js',
   'core/mese.js',
+  'core/missione.js',
   'core/orario.js',
   'core/parametri.js',
   'core/regole.js',
@@ -39,6 +40,7 @@ const FILE = [
   'ui/componenti.js',
   'ui/file.js',
   'ui/fogli-assenze.js',
+  'ui/fogli-missione.js',
   'ui/giorno.js',
   'ui/icone.js',
   'ui/impostazioni.js',

@@ -2,7 +2,8 @@
 import { html, useState, useEffect, useCallback } from '../vendor/preact-htm.js';
 import { statoGiorno, orarioProposto } from '../core/giornata.js';
 import { assenzaGiornataIntera } from '../core/assenze.js';
-import { formatSaldo, formatDurata, dataEstesa } from '../core/orario.js';
+import { formatSaldo, formatDurata, formatOra, dataEstesa } from '../core/orario.js';
+import { FoglioMissione } from './fogli-missione.js';
 import { BarraGiornata, Interruttore, EtichettaStato } from './componenti.js';
 import { Icona } from './icone.js';
 import { ElencoTimbrature, useFoglioTimbrature, eseguiAzione } from './timbrature.js';
@@ -14,6 +15,7 @@ export function EditorGiorno({ archivio, date, orologio, avvisa, onChiudi, onCam
   const [dati, setDati] = useState(null);
   const [nota, setNota] = useState(null); // testo in modifica (null = invariato)
   const [assenza, setAssenza] = useState(null); // voce da modificare o { date } per una nuova
+  const [missione, setMissione] = useState(false); // foglio della missione aperto
 
   const carica = useCallback(async () => {
     const [giorno, registro, regole] = await Promise.all([archivio.giorno(date), archivio.assenze(), archivio.regole()]);
@@ -78,6 +80,18 @@ export function EditorGiorno({ archivio, date, orologio, avvisa, onChiudi, onCam
 
         <button class="btn secondario largo" onClick=${() => setAssenza({ date })}>+ Registra assenza</button>
 
+        ${s.missione
+          ? html`
+            <section class="card elenco" aria-label="Missione del giorno">
+              <button class="riga" onClick=${() => setMissione(true)}>
+                <span><span>Missione ${formatOra(s.missione.inizio)}–${formatOra(s.missione.fine)}</span><br />
+                  <span class="sec tnum">attività ${formatDurata(s.missione.attivita)} · viaggio ${formatDurata(s.missione.viaggio)}
+                    ${s.missione.viaggioNonContato > 0 ? ` (non contato ${formatDurata(s.missione.viaggioNonContato)})` : ''}</span>
+                  ${s.missione.notaPasto && html`<br /><span class="sec">${s.missione.notaPasto}</span>`}</span>
+                <span class="valore tnum">${formatDurata(s.missione.contate)}<span class="freccia">›</span></span></button>
+            </section>`
+          : html`<button class="btn secondario largo" onClick=${() => setMissione(true)}>+ Registra missione</button>`}
+
         ${s.suggerimento && html`
           <section class="card suggerimento">
             <p>${s.suggerimento.testo}</p>
@@ -95,6 +109,12 @@ export function EditorGiorno({ archivio, date, orologio, avvisa, onChiudi, onCam
         ${s.avvisi.length > 0 && html`<ul class="avvisi">${s.avvisi.map((a) => html`<li key=${a}>${a}</li>`)}</ul>`}
       </div>
       ${fogli.foglio}
+      ${missione && html`
+        <${FoglioMissione} iniziale=${dati.giorno.missione ?? null}
+          onSalva=${(m) => esegui(() => archivio.salvaMissione(date, m, { data: orologio.oggi, ora: orologio.adesso }),
+            'Missione salvata (promemoria spese negli Appunti)')}
+          onElimina=${dati.giorno.missione ? () => esegui(() => archivio.salvaMissione(date, null), 'Missione eliminata') : null}
+          onChiudi=${() => setMissione(false)} />`}
       ${assenza && html`
         <${FoglioAssenza} key=${assenza.id ?? 'nuova'} iniziale=${assenza} regole=${dati.regole}
           onSalva=${(voce) => esegui(() => archivio.salvaAssenza(voce), 'Assenza salvata')}

@@ -2,7 +2,8 @@
 // Le regole sono raccolte in periodi { dal: 'YYYY-MM-DD', valori: {…parametri del motore} }.
 // Ogni giorno si calcola con il periodo in vigore in quella data. Il motore (engine.js) non cambia:
 // riceve, per ogni giorno, le regole del suo periodo.
-import { DEFAULT_RULES, computeDay } from '../engine.js';
+import { DEFAULT_RULES } from '../engine.js';
+import { calcolaGiornoConMissione } from './missione.js';
 import { giorniDaCivile } from './excel-date.js';
 
 /** Le regole del file Excel valgono da questa data (primo periodo, non eliminabile). */
@@ -40,7 +41,7 @@ export function regoleDel(regole, date) {
 export function calcolaMese(days, registro, regole) {
   let progressivo = 0;
   return days.map((day) => {
-    const r = computeDay(day, registro, regoleDel(regole, day.date));
+    const r = calcolaGiornoConMissione(day, registro, regoleDel(regole, day.date));
     if (day.consolidato) progressivo += r.saldo;
     return { ...r, progressivo: day.consolidato ? progressivo : null };
   });

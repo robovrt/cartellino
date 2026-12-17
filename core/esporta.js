@@ -1,7 +1,7 @@
 // Export in Excel con la stessa struttura del file Excel originale (fogli dei mesi, Registro assenze,
 // Situazione personale, Regole Regione). Valori calcolati dall'app (non formule). Calendario 1904 come il file
 // originale, così i saldi negativi si vedono in Excel. La libreria SheetJS viene passata come parametro.
-import { perMotore } from './giornata.js';
+import { perMotore, calcolaGiorno } from './giornata.js';
 import { giorniDelMese, meseVicino } from './mese.js';
 import { residui, FERIE_PRECEDENTE, SCADENZA_FERIE_PREDEFINITA } from './assenze.js';
 import { calcolaMese, storicoDa } from './regole.js';
@@ -76,7 +76,7 @@ export function creaCartellaExcel(XLSX, { giorni, registro, regole, spettanti, s
         [`C${r}`]: ora(C), [`D${r}`]: ora(D), [`E${r}`]: ora(E), [`F${r}`]: ora(F),
         [`K${r}`]: g.nota ? s(g.nota) : null, [`O${r}`]: b(g.pausaForzata),
       });
-      if (!futuro || g.timbrature.length) {
+      if (!futuro || g.timbrature.length || g.missione) {
         Object.assign(c, {
           [`G${r}`]: durata(x.effettuate), [`H${r}`]: durata(x.conteggiate), [`I${r}`]: durata(x.dovute),
           [`J${r}`]: durata(x.saldo), [`L${r}`]: n(x.ticket), [`N${r}`]: x.avvisi ? s(x.avvisi) : null,
@@ -98,6 +98,24 @@ export function creaCartellaExcel(XLSX, { giorni, registro, regole, spettanti, s
     });
   });
   XLSX.utils.book_append_sheet(wb, foglio(XLSX, reg, [12, 44, 10, 8, 44, 12, 14]), 'Registro assenze');
+
+  // ---------- Missioni (SPEC §13): A data, B inizio, C fine, D di cui viaggio, E sede RL/PoliS/ispettive;
+  // F–H calcolati (ore conteggiate, ticket, nota pasto), non letti all'import. Solo se ce ne sono.
+  const conMiss = [...giorni].filter((g) => g.missione).sort((a, z) => (a.date < z.date ? -1 : a.date > z.date ? 1 : 0));
+  if (conMiss.length) {
+    const mis = { A1: s('Data'), B1: s('Inizio'), C1: s('Fine'), D1: s('Di cui viaggio'), E1: s('Sede RL / PoliS / funzioni ispettive'),
+      F1: s('Ore conteggiate (missione)'), G1: s('Ticket'), H1: s('Nota pasto') };
+    conMiss.forEach((g, i) => {
+      const r = 2 + i;
+      const x = calcolaGiorno(g, registro, storico).missione;
+      Object.assign(mis, {
+        [`A${r}`]: n(serialeDaIso(g.date, true), 'dd/mm/yyyy'), [`B${r}`]: ora(g.missione.inizio), [`C${r}`]: ora(g.missione.fine),
+        [`D${r}`]: durata(g.missione.viaggio), [`E${r}`]: s(g.missione.sedeRL ? 'Sì' : 'No'),
+        [`F${r}`]: durata(x.contate), [`G${r}`]: n(x.ticket), [`H${r}`]: x.notaPasto ? s(x.notaPasto) : null,
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, foglio(XLSX, mis, [12, 8, 8, 14, 34, 16, 7, 38]), 'Missioni');
+  }
 
   // ---------- Situazione personale dell'anno corrente (righe 2–8 come il file; riga 9: ferie anno precedente)
   const anno = Number(oggi.slice(0, 4));

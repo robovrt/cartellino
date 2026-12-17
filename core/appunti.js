@@ -6,6 +6,7 @@ export const TIPI_APPUNTO = [
   { tipo: 'non-funziona', nome: 'Non funziona' },
   { tipo: 'idea', nome: 'Idea' },
   { tipo: 'ufficio', nome: "Da chiedere all'ufficio" },
+  { tipo: 'promemoria', nome: 'Promemoria' }, // es. scheda spese missione (SPEC §13)
 ];
 export const STATI_APPUNTO = ['aperto', 'risolto'];
 export const nomeTipo = (tipo) => TIPI_APPUNTO.find((t) => t.tipo === tipo)?.nome ?? tipo;

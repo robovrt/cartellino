@@ -1,6 +1,7 @@
 // Strato tra archivio e motore: prepara i dati per engine.js e descrive lo stato di un giorno
 // per l'interfaccia. Tutti i calcoli stanno qui o nel motore, mai nei componenti.
-import { computeDay, punchesToColumns, uscitaPerPareggio, isoWeekday } from '../engine.js';
+import { punchesToColumns, uscitaPerPareggio, isoWeekday } from '../engine.js';
+import { calcolaGiornoConMissione, uscitaPerPareggioConMissione } from './missione.js';
 import { regoleDel, calcolaMese } from './regole.js';
 import { nomeFestivita } from './festivita.js';
 import { unitaDi, nomeBreve } from './assenze.js';
@@ -19,11 +20,12 @@ export function perMotore(g) {
     pausaForzata: g.pausaForzata === true,
     consolidato: g.consolidato === true,
     festivo: nomeFestivita(g.date) !== null,
+    missione: g.missione ?? null, // il motore la ignora: la somma core/missione.js (SPEC §13)
   };
 }
 
 /** regole: storico dei periodi (o un oggetto semplice): il giorno usa le regole in vigore nella sua data. */
-export const calcolaGiorno = (g, registro, regole) => computeDay(perMotore(g), registro, regoleDel(regole, g.date));
+export const calcolaGiorno = (g, registro, regole) => calcolaGiornoConMissione(perMotore(g), registro, regoleDel(regole, g.date));
 
 /** Saldo progressivo del mese (giorni consolidati) a partire dai giorni dell'archivio. */
 export function progressivoMese(giorni, registro, regole) {
@@ -71,7 +73,7 @@ export function statoGiorno(g, registro, storico, orologio) {
   const wd = isoWeekday(giorno.date);
   const venerdi = wd === 5;
   const md = perMotore(giorno);
-  const base = computeDay(md, registro, regole);
+  const base = calcolaGiornoConMissione(md, registro, regole);
   const eOggi = giorno.date === orologio.oggi;
   const ultima = n ? t[n - 1] : null;
   const inCorso = eOggi && (n === 1 || n === 3) && orologio.adesso > ultima;
@@ -80,12 +82,13 @@ export function statoGiorno(g, registro, storico, orologio) {
   if (inCorso) {
     const [c, d, e] = md.punches;
     const punches = n === 3 ? [c, d, e, orologio.adesso] : [c, null, null, orologio.adesso];
-    calcolo = computeDay({ ...md, punches }, registro, regole);
+    calcolo = calcolaGiornoConMissione({ ...md, punches }, registro, regole);
   }
 
   const assenzeGiorno = registro.filter((a) => a.date === giorno.date);
   const coperta = assenzeGiorno.find((a) => a.intera === true || (a.giorni || 0) > 0);
-  const pareggio = n > 0 && base.dovute > 0 && !coperta ? uscitaPerPareggio(md, registro, regole) : null;
+  const trovaPareggio = md.missione ? uscitaPerPareggioConMissione : uscitaPerPareggio;
+  const pareggio = n > 0 && base.dovute > 0 && !coperta ? trovaPareggio(md, registro, regole) : null;
 
   // Barra della giornata (asse fisso 8–19)
   const [c, d, e, f] = md.punches;
@@ -116,7 +119,8 @@ export function statoGiorno(g, registro, storico, orologio) {
     nota: giorno.nota || '',
     inCorso,
     // oggi, giorno lavorativo, nessuna timbratura e nessuna assenza: il saldo non è ancora significativo
-    daIniziare: eOggi && n === 0 && base.dovute > 0 && !coperta,
+    daIniziare: eOggi && n === 0 && base.dovute > 0 && !coperta && !md.missione,
+    missione: base.missione ?? null,
     saldo: calcolo.saldo,
     fatte: calcolo.conteggiate,
     ticket: calcolo.ticket,

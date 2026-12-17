@@ -174,6 +174,27 @@ export function leggiCartellaExcel(XLSX, dati) {
     return { ...g, nota };
   }).filter((g) => g.timbrature.length || g.consolidato || g.pausaForzata || g.nota);
 
+  // --- missioni (foglio "Missioni", presente solo nei file esportati dall'app; SPEC §13)
+  let missioni = 0;
+  const fm = wb.Sheets['Missioni'];
+  for (let r = 2; fm && r < 2000; r++) {
+    const a = valore(fm, `A${r}`);
+    if (typeof a !== 'number') { if (valore(fm, `B${r}`) === undefined) break; continue; }
+    const date = isoDaSeriale(a, date1904);
+    const inizio = orarioCella(fm[`B${r}`]), fine = orarioCella(fm[`C${r}`]);
+    const viaggio = orarioCella(fm[`D${r}`]) ?? 0; // vuoto = nessun viaggio
+    if (typeof inizio !== 'number' || typeof fine !== 'number' || fine <= inizio || viaggio > fine - inizio) {
+      segnalazioni.push(`${dataCorta(date)}: missione con orari non validi, ignorata.`);
+      continue;
+    }
+    const missione = { inizio, fine, viaggio, sedeRL: siNo(valore(fm, `E${r}`)) };
+    const g = giorni.find((x) => x.date === date);
+    if (g) g.missione = missione;
+    else giorni.push({ date, timbrature: [], consolidato: false, pausaForzata: false, nota: '', missione });
+    missioni++;
+  }
+  giorni.sort((a, z) => (a.date < z.date ? -1 : a.date > z.date ? 1 : 0));
+
   // --- spettanti dal foglio "Situazione personale" (anno: cella G1 se presente, altrimenti l'anno dei mesi)
   const anni = mesi.map((n) => Number(FOGLIO_MESE.exec(n.trim())[2]));
   const sit = wb.Sheets['Situazione personale'];
@@ -225,7 +246,7 @@ export function leggiCartellaExcel(XLSX, dati) {
       giorni, assenze, impostazioni: { regole: storico, spettanti: Object.keys(voci).length ? { [anno]: voci } : {}, scadenzaFerie },
     },
     rapporto: {
-      mesi, giorni: giorni.length, assenze: assenze.length, dal: date[0] ?? null, al: date.at(-1) ?? null,
+      mesi, giorni: giorni.length, assenze: assenze.length, missioni, dal: date[0] ?? null, al: date.at(-1) ?? null,
       anno, spettanti: voci, regoleDiverse: diverse, periodiRegole: storico.periodi.length, scadenzaFerie, noteGiorniIgnorate, noteRegistroIgnorate, segnalazioni,
       calendario1904: date1904,
     },

@@ -34,13 +34,28 @@ export function normalizzaGiorno(g) {
   if (!g || typeof g !== 'object') throw new ErroreDati('Giorno mancante');
   const timbrature = (g.timbrature ?? []).map(controllaOrario).sort((a, b) => a - b);
   if (timbrature.length > 8) throw new ErroreDati(`${g.date}: troppe timbrature (${timbrature.length})`);
-  return {
+  const out = {
     date: controllaData(g.date),
     timbrature,
     pausaForzata: g.pausaForzata === true,
     consolidato: g.consolidato === true,
     nota: typeof g.nota === 'string' ? g.nota : '',
   };
+  // La chiave c'è solo se il giorno ha una missione (i giorni di prima restano identici).
+  if (g.missione) out.missione = normalizzaMissione(g.missione);
+  return out;
+}
+
+/** Missione del giorno (SPEC §13): { inizio, fine, viaggio (minuti), sedeRL }. Stesso giorno, fine dopo inizio. */
+export function normalizzaMissione(m) {
+  if (!m || typeof m !== 'object') throw new ErroreDati('Missione mancante');
+  const { inizio, fine } = m;
+  const viaggio = m.viaggio ?? 0;
+  if (!intero(inizio, 0, 1439)) throw new ErroreDati(`Missione: ora di inizio non valida (${inizio})`);
+  if (!intero(fine, 0, 1439)) throw new ErroreDati(`Missione: ora di fine non valida (${fine})`);
+  if (fine <= inizio) throw new ErroreDati('Missione: la fine deve essere dopo l\'inizio (stesso giorno)');
+  if (!intero(viaggio, 0, fine - inizio)) throw new ErroreDati('Missione: le ore di viaggio non possono superare la durata della missione');
+  return { inizio, fine, viaggio, sedeRL: m.sedeRL === true };
 }
 
 /** Assenza: { id, date, tipo, ore (minuti) | giorni, intera, nota, stato }. */

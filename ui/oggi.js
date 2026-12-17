@@ -96,6 +96,7 @@ export function Oggi({ archivio, orologio, avvisa }) {
             onCambia=${(v) => esegui(() => archivio.salvaGiorno({ ...dati.giorno, pausaForzata: v }))} />
         </section>`}
 
+      ${s.missione && html`<p class="sec tnum">Missione ${formatOra(s.missione.inizio)}–${formatOra(s.missione.fine)}: contate ${formatDurata(s.missione.contate)}${s.missione.notaPasto ? ` · ${s.missione.notaPasto}` : ''}</p>`}
       ${s.ticket === 1 && html`<p class="sec riga-ticket">${Icona.ticket('pos')} Ticket maturato</p>`}
 
       ${s.suggerimento && html`

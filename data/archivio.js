@@ -7,6 +7,7 @@ import {
   normalizzaAppunto, normalizzaTema, TEMI,
 } from './validazione.js';
 import { appuntiIniziali, ordinaAppunti, prossimoNumero } from '../core/appunti.js';
+import { testoPromemoriaSpese, DOMANDE_MISSIONE } from '../core/missione.js';
 
 export { ErroreDati };
 
@@ -22,7 +23,7 @@ export const APP_BACKUP = 'cartellino';
 const APP_BACKUP_LETTE = [APP_BACKUP, 'cartellino-rl'];
 
 const giornoVuoto = (date) => ({ date, timbrature: [], pausaForzata: false, consolidato: false, nota: '' });
-const eVuoto = (g) => g.timbrature.length === 0 && !g.pausaForzata && !g.consolidato && g.nota === '';
+const eVuoto = (g) => g.timbrature.length === 0 && !g.pausaForzata && !g.consolidato && g.nota === '' && !g.missione;
 
 function nuovoId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -73,6 +74,27 @@ export function creaArchivio(db) {
       const g = await archivio.giorno(date);
       if (!(i >= 0 && i < g.timbrature.length)) throw new ErroreDati(`Timbratura ${i + 1} inesistente`);
       return archivio.salvaGiorno({ ...g, timbrature: g.timbrature.filter((_, k) => k !== i) });
+    },
+
+    // ---------- Missione (SPEC §13) ----------
+    /**
+     * Registra (o toglie, con null) la missione di un giorno. Alla registrazione crea il promemoria dell'art. 15
+     * e, alla prima missione, le domande per l'ufficio (ognuna una volta sola, riconosciuta dal testo).
+     * quando: { data, ora } per gli appunti.
+     */
+    async salvaMissione(date, missione, quando) {
+      const g = await archivio.giorno(date);
+      const { missione: _vecchia, ...senza } = g;
+      const salvato = await archivio.salvaGiorno(missione === null ? senza : { ...senza, missione });
+      if (missione !== null) {
+        const presenti = new Set((await db.getAll('appunti')).map((a) => a.testo));
+        const nuovi = [
+          { tipo: 'promemoria', testo: testoPromemoriaSpese(date) },
+          ...DOMANDE_MISSIONE.map((testo) => ({ tipo: 'ufficio', testo })),
+        ];
+        for (const a of nuovi) if (!presenti.has(a.testo)) await archivio.salvaAppunto(a, quando);
+      }
+      return salvato;
     },
 
     // ---------- Assenze ----------

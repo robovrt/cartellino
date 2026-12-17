@@ -6,7 +6,7 @@ import { Velo, Segmenti } from './fogli-assenze.js';
 import { eseguiAzione } from './timbrature.js';
 import { Icona } from './icone.js';
 
-const NOMI_CORTI = { 'non-funziona': 'Non funziona', idea: 'Idea', ufficio: 'Ufficio' };
+const NOMI_CORTI = { 'non-funziona': 'Non funziona', idea: 'Idea', ufficio: 'Ufficio', promemoria: 'Promemoria' };
 const FILTRI = [['aperto', 'Aperti'], ['risolto', 'Risolti'], ['tutti', 'Tutti']];
 
 /** Nuovo appunto (iniziale = { tipo }) o modifica di uno esistente (con id). onSalva/onElimina → true se riuscito. */
@@ -24,7 +24,7 @@ function FoglioAppunto({ iniziale, onSalva, onElimina, onChiudi }) {
       <${Segmenti} valori=${TIPI_APPUNTO.map((t) => t.tipo)} valore=${m.tipo} onScegli=${(tipo) => cambia({ tipo })}
         etichetta=${(t) => NOMI_CORTI[t]} />
       <textarea class="campo" rows="5" value=${m.testo} aria-label="Testo dell'appunto"
-        placeholder=${m.tipo === 'non-funziona' ? 'Cosa non va? Cosa stavi facendo?' : m.tipo === 'idea' ? "Cosa vorresti nell'app?" : "Cosa chiedere all'ufficio del personale?"}
+        placeholder=${m.tipo === 'non-funziona' ? 'Cosa non va? Cosa stavi facendo?' : m.tipo === 'idea' ? "Cosa vorresti nell'app?" : m.tipo === 'promemoria' ? 'Cosa devi ricordarti di fare?' : "Cosa chiedere all'ufficio del personale?"}
         onInput=${(e) => cambia({ testo: e.currentTarget.value })}></textarea>
       ${iniziale.id
         ? html`
