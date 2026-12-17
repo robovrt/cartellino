@@ -10,7 +10,10 @@ const due = (n) => String(n).padStart(2, '0');
 /** Art. 6 c. 1: sotto le 8 ore ticket; da 8 a 12 ore (comprese) rimborso pasto; oltre 12 ore pasti + pernottamento. */
 export const SOGLIA_TICKET = 480;
 export const SOGLIA_PASTI = 720;
-export const NOTA_RIMBORSO_PASTO = 'Rimborso pasto fino a 22,26 €';
+/** Avviso in evidenza da 8 ore in su (fino a 12); sotto le 8 ore il ticket resta come in un giorno normale. */
+export const AVVISO_NIENTE_TICKET = 'Niente ticket oggi. Se mangi in zona di missione conserva lo scontrino parlante: rimborso fino a 22,26 €.';
+export const AVVISO_TICKET_NORMALE = 'Ticket come in un giorno normale.';
+export const NOTA_SPESE_CONSEGNATA = 'Nota spese consegnata';
 export const NOTA_PASTI_PERNOTTAMENTO = 'Pasti fino a 44,26 € + pernottamento';
 /** Art. 15: scheda/nota spese entro 15 giorni dalla fine della missione. */
 export const GIORNI_SCHEDA_SPESE = 15;
@@ -29,7 +32,8 @@ export function riepilogoMissione(m) {
     inizio: m.inizio, fine: m.fine, totale, viaggio, attivita: totale - viaggio,
     sedeRL: m.sedeRL === true,
     ticket: totale < SOGLIA_TICKET ? 1 : 0,
-    notaPasto: totale < SOGLIA_TICKET ? null : totale <= SOGLIA_PASTI ? NOTA_RIMBORSO_PASTO : NOTA_PASTI_PERNOTTAMENTO,
+    notaSpese: m.notaSpese === true,
+    notaPasto: totale < SOGLIA_TICKET ? AVVISO_TICKET_NORMALE : totale <= SOGLIA_PASTI ? AVVISO_NIENTE_TICKET : NOTA_PASTI_PERNOTTAMENTO,
   };
 }
 

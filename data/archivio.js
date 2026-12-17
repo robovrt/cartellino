@@ -87,9 +87,15 @@ export function creaArchivio(db) {
       const { missione: _vecchia, ...senza } = g;
       const salvato = await archivio.salvaGiorno(missione === null ? senza : { ...senza, missione });
       if (missione !== null) {
-        const presenti = new Set((await db.getAll('appunti')).map((a) => a.testo));
+        const tutti = await db.getAll('appunti');
+        const presenti = new Set(tutti.map((a) => a.testo));
+        const promemoria = { tipo: 'promemoria', testo: testoPromemoriaSpese(date) };
+        // Nota spese consegnata: il promemoria sparisce (e torna se si toglie la spunta).
+        if (salvato.missione.notaSpese) {
+          for (const a of tutti.filter((x) => x.tipo === 'promemoria' && x.testo === promemoria.testo)) await archivio.eliminaAppunto(a.id);
+        }
         const nuovi = [
-          { tipo: 'promemoria', testo: testoPromemoriaSpese(date) },
+          ...(salvato.missione.notaSpese ? [] : [promemoria]),
           ...DOMANDE_MISSIONE.map((testo) => ({ tipo: 'ufficio', testo })),
         ];
         for (const a of nuovi) if (!presenti.has(a.testo)) await archivio.salvaAppunto(a, quando);

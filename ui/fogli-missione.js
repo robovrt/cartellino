@@ -37,9 +37,14 @@ export function FoglioMissione({ iniziale, onSalva, onElimina, onChiudi }) {
           dettaglio="il viaggio conta per intero" onCambia=${(v) => cambia({ sedeRL: v })} />
       </div>
 
+      <div class="card" style="padding:2px 16px">
+        <${Interruttore} acceso=${m.notaSpese === true} etichetta="Nota spese consegnata"
+          dettaglio="toglie il promemoria negli Appunti" onCambia=${(v) => cambia({ notaSpese: v })} />
+      </div>
+
       ${r
-        ? html`<p class="nota-foglio tnum">Durata ${formatDurata(r.totale)} · attività ${formatDurata(r.attivita)} · viaggio ${formatDurata(r.viaggio)}<br />
-            ${r.ticket ? 'Ticket spettante (meno di 8 ore)' : r.notaPasto}</p>`
+        ? html`<p class="nota-foglio tnum">Durata ${formatDurata(r.totale)} · attività ${formatDurata(r.attivita)} · viaggio ${formatDurata(r.viaggio)}</p>
+            <ul class="avvisi"><li>${r.notaPasto}</li></ul>`
         : html`<p class="errore-foglio" role="alert">${durata <= 0 ? 'La fine deve essere dopo l\'inizio.' : 'Il viaggio non può superare la durata della missione.'}</p>`}
 
       <div class="azioni">

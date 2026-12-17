@@ -4,6 +4,7 @@ import { statoGiorno, orarioProposto } from '../core/giornata.js';
 import { assenzaGiornataIntera } from '../core/assenze.js';
 import { formatSaldo, formatDurata, formatOra, dataEstesa } from '../core/orario.js';
 import { FoglioMissione } from './fogli-missione.js';
+import { NOTA_SPESE_CONSEGNATA } from '../core/missione.js';
 import { BarraGiornata, Interruttore, EtichettaStato } from './componenti.js';
 import { Icona } from './icone.js';
 import { ElencoTimbrature, useFoglioTimbrature, eseguiAzione } from './timbrature.js';
@@ -87,9 +88,10 @@ export function EditorGiorno({ archivio, date, orologio, avvisa, onChiudi, onCam
                 <span><span>Missione ${formatOra(s.missione.inizio)}–${formatOra(s.missione.fine)}</span><br />
                   <span class="sec tnum">attività ${formatDurata(s.missione.attivita)} · viaggio ${formatDurata(s.missione.viaggio)}
                     ${s.missione.viaggioNonContato > 0 ? ` (non contato ${formatDurata(s.missione.viaggioNonContato)})` : ''}</span>
-                  ${s.missione.notaPasto && html`<br /><span class="sec">${s.missione.notaPasto}</span>`}</span>
+                  ${s.missione.notaSpese && html`<br /><span class="sec">${NOTA_SPESE_CONSEGNATA}</span>`}</span>
                 <span class="valore tnum">${formatDurata(s.missione.contate)}<span class="freccia">›</span></span></button>
-            </section>`
+            </section>
+            <ul class="avvisi"><li>${s.missione.notaPasto}</li></ul>`
           : html`<button class="btn secondario largo" onClick=${() => setMissione(true)}>+ Registra missione</button>`}
 
         ${s.suggerimento && html`

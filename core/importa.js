@@ -188,6 +188,7 @@ export function leggiCartellaExcel(XLSX, dati) {
       continue;
     }
     const missione = { inizio, fine, viaggio, sedeRL: siNo(valore(fm, `E${r}`)) };
+    if (valore(fm, 'I1') === 'Nota spese consegnata' && siNo(valore(fm, `I${r}`))) missione.notaSpese = true;
     const g = giorni.find((x) => x.date === date);
     if (g) g.missione = missione;
     else giorni.push({ date, timbrature: [], consolidato: false, pausaForzata: false, nota: '', missione });

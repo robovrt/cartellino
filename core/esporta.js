@@ -104,7 +104,7 @@ export function creaCartellaExcel(XLSX, { giorni, registro, regole, spettanti, s
   const conMiss = [...giorni].filter((g) => g.missione).sort((a, z) => (a.date < z.date ? -1 : a.date > z.date ? 1 : 0));
   if (conMiss.length) {
     const mis = { A1: s('Data'), B1: s('Inizio'), C1: s('Fine'), D1: s('Di cui viaggio'), E1: s('Sede RL / PoliS / funzioni ispettive'),
-      F1: s('Ore conteggiate (missione)'), G1: s('Ticket'), H1: s('Nota pasto') };
+      F1: s('Ore conteggiate (missione)'), G1: s('Ticket'), H1: s('Nota pasto'), I1: s('Nota spese consegnata') };
     conMiss.forEach((g, i) => {
       const r = 2 + i;
       const x = calcolaGiorno(g, registro, storico).missione;
@@ -112,9 +112,10 @@ export function creaCartellaExcel(XLSX, { giorni, registro, regole, spettanti, s
         [`A${r}`]: n(serialeDaIso(g.date, true), 'dd/mm/yyyy'), [`B${r}`]: ora(g.missione.inizio), [`C${r}`]: ora(g.missione.fine),
         [`D${r}`]: durata(g.missione.viaggio), [`E${r}`]: s(g.missione.sedeRL ? 'Sì' : 'No'),
         [`F${r}`]: durata(x.contate), [`G${r}`]: n(x.ticket), [`H${r}`]: x.notaPasto ? s(x.notaPasto) : null,
+        [`I${r}`]: s(g.missione.notaSpese ? 'Sì' : 'No'),
       });
     });
-    XLSX.utils.book_append_sheet(wb, foglio(XLSX, mis, [12, 8, 8, 14, 34, 16, 7, 38]), 'Missioni');
+    XLSX.utils.book_append_sheet(wb, foglio(XLSX, mis, [12, 8, 8, 14, 34, 16, 7, 38, 20]), 'Missioni');
   }
 
   // ---------- Situazione personale dell'anno corrente (righe 2–8 come il file; riga 9: ferie anno precedente)

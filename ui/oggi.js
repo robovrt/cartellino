@@ -5,6 +5,7 @@ import { assenzaGiornataIntera, avvisoFerieDi } from '../core/assenze.js';
 import { formatSaldo, formatOra, formatDurata, dataEstesa, nomeMese } from '../core/orario.js';
 import { BarraGiornata, Interruttore } from './componenti.js';
 import { Icona } from './icone.js';
+import { NOTA_SPESE_CONSEGNATA } from '../core/missione.js';
 import { ElencoTimbrature, useFoglioTimbrature, eseguiAzione } from './timbrature.js';
 
 function chipDi(s) {
@@ -96,7 +97,9 @@ export function Oggi({ archivio, orologio, avvisa }) {
             onCambia=${(v) => esegui(() => archivio.salvaGiorno({ ...dati.giorno, pausaForzata: v }))} />
         </section>`}
 
-      ${s.missione && html`<p class="sec tnum">Missione ${formatOra(s.missione.inizio)}–${formatOra(s.missione.fine)}: contate ${formatDurata(s.missione.contate)}${s.missione.notaPasto ? ` · ${s.missione.notaPasto}` : ''}</p>`}
+      ${s.missione && html`
+        <p class="sec tnum">Missione ${formatOra(s.missione.inizio)}–${formatOra(s.missione.fine)}: contate ${formatDurata(s.missione.contate)}${s.missione.notaSpese ? ` · ${NOTA_SPESE_CONSEGNATA}` : ''}</p>
+        <ul class="avvisi"><li>${s.missione.notaPasto}</li></ul>`}
       ${s.ticket === 1 && html`<p class="sec riga-ticket">${Icona.ticket('pos')} Ticket maturato</p>`}
 
       ${s.suggerimento && html`

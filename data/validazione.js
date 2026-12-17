@@ -55,7 +55,8 @@ export function normalizzaMissione(m) {
   if (!intero(fine, 0, 1439)) throw new ErroreDati(`Missione: ora di fine non valida (${fine})`);
   if (fine <= inizio) throw new ErroreDati('Missione: la fine deve essere dopo l\'inizio (stesso giorno)');
   if (!intero(viaggio, 0, fine - inizio)) throw new ErroreDati('Missione: le ore di viaggio non possono superare la durata della missione');
-  return { inizio, fine, viaggio, sedeRL: m.sedeRL === true };
+  // notaSpese (nota spese consegnata) c'è solo se attiva: le missioni di prima restano identiche.
+  return { inizio, fine, viaggio, sedeRL: m.sedeRL === true, ...(m.notaSpese === true ? { notaSpese: true } : {}) };
 }
 
 /** Assenza: { id, date, tipo, ore (minuti) | giorni, intera, nota, stato }. */
